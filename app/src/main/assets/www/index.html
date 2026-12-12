@@ -174,6 +174,15 @@ html, body { margin: 0; padding: 0; height: 100%; background: var(--bg); color: 
   .panel#panel-docs { display: block !important; }
   .doc-preview { border: 0 !important; padding: 0 !important; }
 }
+
+.toast {
+  position: fixed; bottom: 72px; left: 50%; transform: translate(-50%, 16px);
+  background: #272044; color: white; padding: 9px 16px; border-radius: 13px;
+  font-size: 12.5px; font-weight: 700; opacity: 0; pointer-events: none;
+  transition: .22s; z-index: 80; box-shadow: 0 8px 24px rgba(0,0,0,.2);
+  max-width: 90vw; text-align: center;
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
 </style>
 </head>
 <body>
@@ -181,7 +190,7 @@ html, body { margin: 0; padding: 0; height: 100%; background: var(--bg); color: 
   <header class="topbar">
     <div class="bot-badge"><img src="./bot.png" alt="StudyAi"></div>
     <div class="title-wrap">
-      <strong>StudyAi <small style="font-weight:400;font-size:11px;opacity:.85">v2.0</small></strong>
+      <strong>StudyAi <small style="font-weight:400;font-size:11px;opacity:.85">v2.1</small></strong>
       <span id="statusSub">استوديو الذكاء الاصطناعي المجاني ✨</span>
     </div>
     <button class="icon-btn" title="محادثة جديدة" onclick="newChat()">＋</button>
@@ -294,10 +303,10 @@ html, body { margin: 0; padding: 0; height: 100%; background: var(--bg); color: 
       </div>
 
       <div class="card">
-        <h3>🎥 تفريغ ملف فيديو أو صوت (عبر Groq Whisper المجاني)</h3>
-        <p class="muted">اختاري ملف فيديو أو صوت من جهازك. (يتطلب إضافة مفتاح <b>Groq API المجاني</b> في الإعدادات ⚙️).</p>
-        <input type="file" class="inp" id="mediaFileInput" accept="audio/*,video/*">
-        <button type="button" class="btn btn-primary" id="transcribeMediaBtn" style="margin-top:9px" onclick="transcribeMediaFile()">📝 استخراج النص من الملف</button>
+        <h3>🎥 تشغيل وتفريغ ملف فيديو أو صوت (بدون مفتاح)</h3>
+        <p class="muted">اختاري ملف فيديو أو صوت من جهازك لتشغيله هنا، ثم اضغطي <b>🎤 تسجيل كلام مباشر</b> لالتقاط الصوت وتحويله لنص مجاناً بدون أي مفاتيح.</p>
+        <input type="file" class="inp" id="mediaFileInput" accept="audio/*,video/*" onchange="previewSelectedMedia()">
+        <div id="mediaPlayerWrap" style="margin-top:10px;display:none"></div>
       </div>
     </div>
   </section>
@@ -341,17 +350,20 @@ html, body { margin: 0; padding: 0; height: 100%; background: var(--bg); color: 
       <button class="close-btn" onclick="closeModal('settingsModal')">✕</button>
     </div>
     <p class="muted">
-      <b>الإصدار الحالي:</b> StudyAi v2.0 (بنية معيارية قابلة للتوسيع والتحديث المستمر).<br>
-      يعمل الشات وتصميم الصور وعروض PPTX/PDF والكلام المباشر <b>مجاناً بدون أي مفاتيح</b>.
+      <b>الإصدار الحالي:</b> StudyAi v2.1<br>
+      جميع الأدوات الأساسية (الشات والبحوث، تصميم الصور، عروض PPTX وPDF، وتحويل الكلام لنص) تعمل <b>مجاناً وبدون أي مفاتيح</b>.
     </p>
-    <label class="field-label" for="geminiKeyInput">مفتاح Gemini API المجاني (اختياري لتسريع الشات)</label>
-    <input class="inp" id="geminiKeyInput" type="password" style="direction:ltr" placeholder="AIzaSy...">
-    <label class="field-label" for="groqKeyInput">مفتاح Groq API المجاني (اختياري لتفريغ ملفات الفيديو)</label>
-    <input class="inp" id="groqKeyInput" type="password" style="direction:ltr" placeholder="gsk_...">
-    <button class="btn btn-primary" style="width:100%;margin-top:12px" onclick="saveSettings()">حفظ الإعدادات</button>
+    <details style="margin:10px 0">
+      <summary style="cursor:pointer;font-size:13px;font-weight:700;color:#5c43df">خيارات متقدمة (اختيارية تماماً)</summary>
+      <label class="field-label" for="geminiKeyInput">مفتاح Gemini API (اختياري)</label>
+      <input class="inp" id="geminiKeyInput" type="password" style="direction:ltr" placeholder="AIzaSy...">
+      <input type="hidden" id="groqKeyInput" value="">
+      <button class="btn btn-primary" style="width:100%;margin-top:10px" onclick="saveSettings()">حفظ</button>
+    </details>
   </div>
 </div>
 
+<div class="toast" id="toast"></div>
 <script src="./lib/pptxgen.bundle.js"></script>
 <script src="./app.js"></script>
 </body>

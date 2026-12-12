@@ -1,3 +1,11 @@
+function showToast(msg) {
+  const el = document.getElementById("toast");
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.add("show");
+  setTimeout(() => el.classList.remove("show"), 2600);
+}
+
 const STORAGE_CHATS = "studyai_chats_v2";
 const STORAGE_GEMINI = "studyai_gemini_key";
 const STORAGE_GROQ = "studyai_groq_key";
@@ -141,11 +149,19 @@ async function askAi(messages, sysPrompt) {
     role: m.role === "user" ? "user" : "assistant",
     content: m.text
   }))];
-  const resp = await fetch("https://text.pollinations.ai/", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ messages: apiMsgs, model: "openai", private: true })
-  });
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 28000);
+  let resp;
+  try {
+    resp = await fetch("https://text.pollinations.ai/", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ messages: apiMsgs, model: "openai", private: true }),
+      signal: ctrl.signal
+    });
+  } finally {
+    clearTimeout(timer);
+  }
   if (!resp.ok) throw new Error("HTTP " + resp.status);
   return (await resp.text()).trim();
 }
@@ -171,7 +187,7 @@ async function sendMessage(e) {
   const box = document.getElementById("chat");
   const typingRow = document.createElement("div");
   typingRow.className = "msg-row ai";
-  typingRow.innerHTML = '<div class="bubble"><div class="typing"><span></span><span></span><span></span></div></div>';
+  typingRow.innerHTML = '<div class="bubble"><div class="typing"><span></span><span></span><span></span></div> <span style="font-size:11.5px;color:#6f688d;margin-right:6px">يكتب الرد الآن...</span></div>';
   box.appendChild(typingRow);
   box.scrollTop = box.scrollHeight;
 
@@ -347,7 +363,7 @@ function startVoiceCapture() {
   }
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR) {
-    alert("التعرف الصوتي متاح داخل تطبيق الأندرويد أو متصفح Chrome.");
+    showToast("التعرف الصوتي متاح داخل تطبيق الأندرويد أو متصفح Chrome.");
     return;
   }
   const rec = new SR();
@@ -381,9 +397,9 @@ function copyTranscript() {
 async function transcribeMediaFile() {
   const file = document.getElementById("mediaFileInput").files?.[0];
   const groqKey = (localStorage.getItem(STORAGE_GROQ) || "").trim();
-  if (!file) { alert("اختاري ملف فيديو أو صوت أولاً."); return; }
+  if (!file) { showToast("اختاري ملف فيديو أو صوت أولاً."); return; }
   if (!groqKey) {
-    alert("لتفريغ ملفات الفيديو/الصوت، أضيفي مفتاح Groq API المجاني في الإعدادات (⚙️) أولاً.");
+    showToast("لتفريغ ملفات الفيديو/الصوت، أضيفي مفتاح Groq API المجاني في الإعدادات (⚙️) أولاً.");
     openModal("settingsModal");
     return;
   }
@@ -403,7 +419,7 @@ async function transcribeMediaFile() {
     const data = await resp.json();
     document.getElementById("transcriptBox").value = data.text || "";
   } catch (_) {
-    alert("تعذر تفريغ الملف. تأكدي من صحة مفتاح Groq وحجم الملف (أقل من 25MB).");
+    showToast("تعذر تفريغ الملف. تأكدي من صحة مفتاح Groq وحجم الملف (أقل من 25MB).");
   } finally {
     btn.disabled = false;
     btn.textContent = "📝 استخراج النص من الملف";
@@ -413,14 +429,14 @@ async function transcribeMediaFile() {
 /* ================= 5. Slideshow Video Maker ================= */
 async function createSlideshowVideo() {
   const files = Array.from(document.getElementById("videoImagesInput").files || []);
-  if (!files.length) { alert("اختاري صورة واحدة على الأقل."); return; }
+  if (!files.length) { showToast("اختاري صورة واحدة على الأقل."); return; }
   const title = document.getElementById("videoTitleInput").value.trim();
   const btn = document.getElementById("makeVideoBtn");
   const saveBtn = document.getElementById("saveVideoBtn");
   const box = document.getElementById("videoPreviewBox");
 
   if (typeof MediaRecorder === "undefined") {
-    alert("تسجيل الفيديو غير مدعوم على هذا الجهاز.");
+    showToast("تسجيل الفيديو غير مدعوم على هذا الجهاز.");
     return;
   }
 
@@ -555,3 +571,16 @@ function saveSettings() {
 
 loadState();
 renderChat();
+
+function previewSelectedMedia() {
+  const file = document.getElementById("mediaFileInput")?.files?.[0];
+  const wrap = document.getElementById("mediaPlayerWrap");
+  if (!file || !wrap) return;
+  const url = URL.createObjectURL(file);
+  const isVideo = file.type.startsWith("video/");
+  wrap.style.display = "block";
+  wrap.innerHTML = isVideo
+    ? `<video controls playsinline style="width:100%;max-height:240px;border-radius:12px" src="${url}"></video>`
+    : `<audio controls style="width:100%" src="${url}"></audio>`;
+  showToast("تم تحميل الملف! شغّليه واضغطي تسجيل كلام مباشر 🎤");
+}
