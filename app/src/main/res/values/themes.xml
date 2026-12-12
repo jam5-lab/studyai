@@ -1,0 +1,6 @@
+<resources>
+    <style name="Theme.StudyAi" parent="Theme.AppCompat.Light.NoActionBar">
+        <item name="android:statusBarColor">#3C2B87</item>
+        <item name="android:navigationBarColor">#F8F6FF</item>
+    </style>
+</resources>
