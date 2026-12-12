@@ -11,12 +11,25 @@ android {
         applicationId = "com.jamlab.studyai"
         minSdk = 24
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 3
+        versionName = "2.2"
+    }
+
+    signingConfigs {
+        create("fixed") {
+            storeFile = file("studyai.jks")
+            storePassword = "studyai123"
+            keyAlias = "studyai"
+            keyPassword = "studyai123"
+        }
     }
 
     buildTypes {
+        debug {
+            signingConfig = signingConfigs.getByName("fixed")
+        }
         release {
+            signingConfig = signingConfigs.getByName("fixed")
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
