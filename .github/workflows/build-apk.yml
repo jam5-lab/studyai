@@ -12,6 +12,9 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Unzip v2.3 update
+        run: if [ -f StudyAi-v2.3.zip ]; then unzip -o StudyAi-v2.3.zip; fi
+
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
