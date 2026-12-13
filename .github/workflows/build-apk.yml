@@ -21,30 +21,21 @@ jobs:
         with:
           java-version: "17"
           distribution: "temurin"
-          cache: "gradle"
 
       - name: Unzip StudyAi-v2.4.zip if present
         run: |
           if [ -f "StudyAi-v2.4.zip" ]; then
             echo "Unpacking StudyAi-v2.4.zip..."
             unzip -o "StudyAi-v2.4.zip" -d .
-          else
-            echo "StudyAi-v2.4.zip not found in root, proceeding with repository files."
           fi
 
-      - name: Grant execute permission for gradlew
-        run: |
-          if [ -f "./gradlew" ]; then
-            chmod +x ./gradlew
-          fi
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
 
       - name: Build Debug APK
-        run: |
-          if [ -f "./gradlew" ]; then
-            ./gradlew assembleDebug --stacktrace
-          else
-            gradle assembleDebug --stacktrace
-          fi
+        run: gradle assembleDebug --stacktrace
 
       - name: Upload Debug APK artifact
         uses: actions/upload-artifact@v4
