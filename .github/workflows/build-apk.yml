@@ -1,38 +1,54 @@
-name: Build StudyAi APK
+name: Build StudyAi v2.4 APK
 
 on:
   push:
-    branches: [ main ]
+    branches: [ "main", "master" ]
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Unzip v2.3 update
-        run: |
-          if [ -f "StudyAi-v2.3.zip" ]; then unzip -o "StudyAi-v2.3.zip"; fi
-          if [ -f "StudyAi-v2.3 (1).zip" ]; then unzip -o "StudyAi-v2.3 (1).zip"; fi
-
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
-          distribution: temurin
-          java-version: 17
+          java-version: "17"
+          distribution: "temurin"
+          cache: "gradle"
 
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: 8.7
+      - name: Unzip StudyAi-v2.4.zip if present
+        run: |
+          if [ -f "StudyAi-v2.4.zip" ]; then
+            echo "Unpacking StudyAi-v2.4.zip..."
+            unzip -o "StudyAi-v2.4.zip" -d .
+          else
+            echo "StudyAi-v2.4.zip not found in root, proceeding with repository files."
+          fi
+
+      - name: Grant execute permission for gradlew
+        run: |
+          if [ -f "./gradlew" ]; then
+            chmod +x ./gradlew
+          fi
 
       - name: Build Debug APK
-        run: gradle assembleDebug
+        run: |
+          if [ -f "./gradlew" ]; then
+            ./gradlew assembleDebug --stacktrace
+          else
+            gradle assembleDebug --stacktrace
+          fi
 
-      - name: Upload StudyAi APK
+      - name: Upload Debug APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: StudyAi-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: StudyAi-v2.4-debug-apk
+          path: "**/build/outputs/apk/debug/*.apk"
+          if-no-files-found: error
